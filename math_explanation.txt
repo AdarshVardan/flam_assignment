@@ -1,0 +1,72 @@
+Mathematical Notes on Parameter Identification
+==============================================
+
+1. Parametric Definition and Notation
+-------------------------------------
+The curve is defined on the interval 6 < t < 60 with the equations
+
+    x(t) = t cos θ - e^{M |t|} sin(0.3 t) sin θ + X
+    y(t) = 42 + t sin θ + e^{M |t|} sin(0.3 t) cos θ
+
+To simplify the notation during derivation, set θ_r = θ (in radians), so cos θ := cos θ_r and sin θ := sin θ_r. The exponential modulation term is abbreviated as
+
+    A(t; M) = e^{M |t|} sin(0.3 t).
+
+The bounded parameter space is θ ∈ (0°, 50°), M ∈ (-0.05, 0.05), X ∈ (0, 100).
+
+2. Forward Model Vector Form
+----------------------------
+Introduce the translation vector c = (X, 42)ᵀ and the direction vector u(θ) = (cos θ, sin θ)ᵀ. The complementary orthogonal vector v(θ) = (-sin θ, cos θ)ᵀ rotates u(θ) by +90°. Using these vectors the parametric equations become
+
+    r(t; θ, M, X) = c + t u(θ) + A(t; M) v(θ),
+
+which clarifies that the geometry is a superposition of a straight line in direction u(θ) and an orthogonal oscillation modulated by A(t; M).
+
+3. Observations and Implicit Parameter Ordering
+-----------------------------------------------
+The data file contains discrete samples {(x_i, y_i)} without corresponding t_i values. Because the curve is monotone in the u(θ) direction for admissible parameters, the projection
+
+    p_i(θ, X) = ( (x_i - X), (y_i - 42) ) · u(θ)
+
+acts as a surrogate for the latent parameter ordering. Sorting the observed points by p_i produces an ordering consistent with the increasing t grid that drives the model. This directional sort step is repeated each time the optimizer evaluates candidate parameters.
+
+4. Error Functional
+-------------------
+Let t_j be a uniform partition of [6, 60] with N points, matching the number of observations. Given candidate parameters α = (θ, M, X) the synthesized curve samples are r(t_j; α). The absolute deviation per sample is
+
+    ε_j(α) = |x(t_j; α) - x_{σ(j)}| + |y(t_j; α) - y_{σ(j)}|,
+
+where σ is the permutation that sorts the observations by the projection p_i(θ, X). The total L1 objective is
+
+    J(α) = Σ_{j=1}^{N} ε_j(α).
+
+This functional directly measures the L1 distance between aligned predictions and observations, matching the evaluation criterion.
+
+5. Optimization Procedure
+-------------------------
+The search for α minimizes J(α) subject to bound constraints. A two-stage strategy was used:
+
+    (a) Differential evolution produces a global candidate by exploring the bounded region with adaptive mutation and crossover.
+    (b) The best global candidate seeds an L-BFGS-B local search that refines the solution while respecting the same bounds.
+
+Both steps rely solely on the gradient-free evaluation of J(α). Convergence is confirmed when differential evolution reaches its tolerance threshold and the subsequent local phase yields no further improvement.
+
+6. Final Parameters and Residual Statistics
+-------------------------------------------
+The procedure returned
+
+    θ* = 30.043643°
+    M* = 0.029990
+    X* = 55.015514
+
+With these parameters the residual diagnostics are:
+
+    - Total L1 distance: 453.4369
+    - Mean per point: 0.3023
+    - Median |Δx|: 0.1498
+    - Median |Δy|: 0.0678
+    - Maximum |Δx|: 0.9381
+    - Maximum |Δy|: 0.3577
+
+These values reflect the tight alignment achieved after the directional sort. All derivations and computations are original to this analysis; no external sources were used, so no citations are required.
+
